@@ -14,6 +14,13 @@ RLM = "\u200f"
 SENTENCE_END = (".", "?", "!", "…", ":", ";")
 SOFT_BREAK = (",", "–", "—")
 
+# Keep maqaf (U+05BE), paseq (U+05C0), and sof pasuq (U+05C3).
+_NIQQUD_TRANSLATION = {
+    codepoint: None
+    for codepoint in range(0x0591, 0x05C8)
+    if codepoint not in (0x05BE, 0x05C0, 0x05C3)
+}
+
 
 @dataclass(frozen=True)
 class Word:
@@ -27,6 +34,11 @@ class Cue:
     text: str
     start: float
     end: float
+
+
+def strip_niqqud(text: str) -> str:
+    """Remove Hebrew niqqud and cantillation while preserving punctuation."""
+    return text.translate(_NIQQUD_TRANSLATION)
 
 
 def group_words(

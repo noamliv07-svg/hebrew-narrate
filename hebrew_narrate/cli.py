@@ -30,6 +30,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bg", default="black", help="Background colour (black, #1a1a2e) or an image/video file.")
     p.add_argument("--font", default="Arial", help="Subtitle font with Hebrew letters (default: Arial).")
     p.add_argument("--font-size", type=int, default=None, help="Subtitle font size in pixels.")
+    p.add_argument(
+        "--subtitle-niqqud", choices=("keep", "strip"), default="keep",
+        help="Keep (default) or strip Hebrew niqqud and cantillation in subtitles.",
+    )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
 
@@ -56,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         files = narrate(
             text, Path(args.output), fmt=args.format, voice=args.voice, rate=args.rate,
             pitch=args.pitch, background=args.bg, font=args.font, font_size=args.font_size,
+            subtitle_niqqud=args.subtitle_niqqud,
         )
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
