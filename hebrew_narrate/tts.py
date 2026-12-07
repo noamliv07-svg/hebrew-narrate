@@ -27,10 +27,8 @@ def resolve_voice(name: str) -> str:
 async def _synthesize(text: str, voice: str, rate: str, pitch: str, out_audio: Path) -> list[Word]:
     import edge_tts  # imported here so the rest of the package works without it
 
-    try:
-        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
-    except TypeError:  # older edge-tts versions always send word boundaries
-        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+    # Since edge-tts 7.2.0 the default is sentence boundaries; subtitles need word timings.
+    communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
 
     words: list[Word] = []
     with open(out_audio, "wb") as f:

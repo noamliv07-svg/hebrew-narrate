@@ -17,7 +17,7 @@ classifiers = [
     "Topic :: Multimedia :: Video",
     "Topic :: Multimedia :: Sound/Audio :: Speech",
 ]
-dependencies = ["edge-tts>=6.1"]
+dependencies = ["edge-tts>=7.3.0"]  # older releases are refused by the voice service (HTTP 403)
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

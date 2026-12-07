@@ -103,3 +103,29 @@ def test_bad_background_fails_before_speech(monkeypatch, tmp_path):
         pipeline.narrate("שלום", tmp_path / "o.mp4", background="nosuchfile.jpg")
     with pytest.raises(ValueError, match="extension"):
         pipeline.narrate("שלום", tmp_path / "noext")
+
+
+def test_synthesize_asks_for_word_boundaries(monkeypatch, tmp_path):
+    """edge-tts >= 7.2.0 sends sentence boundaries unless asked for words."""
+    import sys
+    import types
+
+    seen = {}
+
+    class FakeCommunicate:
+        def __init__(self, text, voice, **kwargs):
+            seen.update(kwargs, text=text, voice=voice)
+
+        async def stream(self):
+            yield {"type": "audio", "data": b"ID3"}
+            yield {"type": "WordBoundary", "offset": 5_000_000, "duration": 2_500_000, "text": "שלום"}
+            yield {"type": "SentenceBoundary", "offset": 0, "duration": 9_000_000, "text": "שלום עולם"}
+
+    monkeypatch.setitem(sys.modules, "edge_tts", types.SimpleNamespace(Communicate=FakeCommunicate))
+    out = tmp_path / "a.mp3"
+    words = tts.synthesize("שלום עולם", out, voice="hila", rate="+10%", pitch="+2Hz")
+
+    assert seen["boundary"] == "WordBoundary"
+    assert (seen["voice"], seen["rate"], seen["pitch"]) == ("he-IL-HilaNeural", "+10%", "+2Hz")
+    assert out.read_bytes() == b"ID3"
+    assert [(w.text, w.start, w.end) for w in words] == [("שלום", 0.5, 0.75)]
