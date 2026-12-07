@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 from . import subtitles, tts, video
@@ -19,6 +20,7 @@ def narrate(
     background: str = "black",
     font: str = "Arial",
     font_size: int | None = None,
+    subtitle_niqqud: str = "keep",
 ) -> list[Path]:
     """Create the output and return the list of files written."""
     text = " ".join(text.split())
@@ -26,6 +28,8 @@ def narrate(
         raise ValueError("The input text is empty.")
     if fmt != "audio" and fmt not in video.FORMATS:
         raise ValueError(f"Unknown format: {fmt}")
+    if subtitle_niqqud not in ("keep", "strip"):
+        raise ValueError(f"Unknown subtitle niqqud mode: {subtitle_niqqud}")
     out = Path(out).resolve()
     # Check everything that can fail before the (slow, online) speech step.
     video.require_ffmpeg()
@@ -43,6 +47,9 @@ def narrate(
         # The voice reports words without punctuation; map them back onto the text.
         words = subtitles.align_words(text, words, duration)
         cues = subtitles.group_words(words)
+        if subtitle_niqqud == "strip":
+            # Cue grouping depends on text length, so strip only after timing is set.
+            cues = [replace(cue, text=subtitles.strip_niqqud(cue.text)) for cue in cues]
 
         if fmt == "audio":
             audio_out = out if out.suffix.lower() in {".mp3", ".wav"} else out.with_suffix(".mp3")

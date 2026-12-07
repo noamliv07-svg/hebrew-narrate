@@ -85,8 +85,11 @@ hebrew-narrate script.txt --voice avri --rate +20% --pitch +6Hz
 | `--rate`, `--pitch` | e.g. `+20%`, `+6Hz` |
 | `--bg` | colour (`black`, `#1a1a2e`) or an image / video file |
 | `--font`, `--font-size` | subtitle font (must contain Hebrew letters; default Arial) |
+| `--subtitle-niqqud` | `keep` (default) or `strip` |
 
 Every video also gets a matching `.srt` file next to it.
+
+Use `--subtitle-niqqud strip` to remove Hebrew vowel points and cantillation marks in U+0591–U+05C7 from both the `.srt` file and the subtitles burned into the video. Maqaf (U+05BE), paseq (U+05C0), and sof pasuq (U+05C3) are preserved. The voice still receives the original pointed text, and subtitle timings are the same in both modes.
 
 ## How the Hebrew subtitles stay correct
 
@@ -123,6 +126,8 @@ hebrew-narrate script.txt -o out.mp4 --voice giuseppe --format reels
 - **כתוביות:** מתוזמנות לפי המילים שהקול אומר בפועל, בשורות קצרות, והפיסוק נשאר בצד הנכון.
 - **וידאו:** אנכי לרילס ולטיקטוק, רחב ליוטיוב, או מרובע. הרקע יכול להיות צבע, תמונה או סרטון.
 - **שמע בלבד:** קובץ קול וקובץ כתוביות.
+
+האפשרות `--subtitle-niqqud` מקבלת את הערכים `keep` (ברירת המחדל, ששומרת את הניקוד והטעמים) ו-`strip`. הרצה עם `--subtitle-niqqud strip` מסירה ניקוד וטעמי מקרא בטווח U+0591–U+05C7 מקובץ הכתוביות `.srt` ומהכתוביות הצרובות בסרטון. המקף העברי (U+05BE), הפסק (U+05C0) וסוף הפסוק (U+05C3) נשמרים. מנוע הקריינות מקבל את הטקסט המנוקד המקורי, ותזמון הכתוביות זהה בשני המצבים.
 
 **התקנה:** צריך פייתון 3.10 ומעלה, וגם ffmpeg. אחר כך מריצים את פקודת ההתקנה שלמעלה.
 

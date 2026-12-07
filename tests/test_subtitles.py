@@ -1,6 +1,11 @@
 from hebrew_narrate.subtitles import (
-    RLM, Cue, Word, align_words, group_words, spread_words, to_ass, to_srt,
+    RLM, Cue, Word, align_words, group_words, spread_words, strip_niqqud, to_ass, to_srt,
 )
+
+
+def test_strip_niqqud_removes_the_full_range_except_hebrew_punctuation():
+    hebrew_range = "".join(chr(codepoint) for codepoint in range(0x0591, 0x05C8))
+    assert strip_niqqud(f"A\u0590א{hebrew_range}ב\u05c8 e\u0301!") == "A\u0590א־׀׃ב\u05c8 e\u0301!"
 
 
 def test_align_restores_punctuation_and_keeps_timing():

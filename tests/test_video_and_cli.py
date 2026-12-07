@@ -1,9 +1,11 @@
 import io
+from pathlib import Path
 
 import pytest
 
 from hebrew_narrate import __version__, pipeline, tts, video
 from hebrew_narrate.cli import build_parser, main
+from hebrew_narrate.subtitles import RLM, Word
 from hebrew_narrate.video import background_input, build_command
 
 
@@ -41,6 +43,71 @@ def test_voice_aliases():
 def test_parser_defaults():
     args = build_parser().parse_args(["s.txt"])
     assert args.format == "reels" and args.voice == "giuseppe" and args.output == "out.mp4"
+    assert args.subtitle_niqqud == "keep"
+
+
+def test_parser_rejects_invalid_subtitle_niqqud(capsys):
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args(["s.txt", "--subtitle-niqqud", "remove"])
+    assert exc.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("fmt, extension", [("reels", ".mp4"), ("audio", ".mp3")])
+@pytest.mark.parametrize("with_boundaries", [True, False], ids=["word-timing", "fallback-timing"])
+def test_subtitle_niqqud_changes_only_rendered_text(monkeypatch, tmp_path, fmt, extension, with_boundaries):
+    # The marks make these words split into cues that would fit on one line without them.
+    words = [
+        ("הַמִּשְׁתַּמְּשִׁים", "המשתמשים"),
+        ("בַּכְּתוּבִיּוֹת־הָאֵלֶּה׀", "בכתוביות־האלה׀"),
+        ("עִבְרִ֖ית׃", "עברית׃"),
+    ]
+    text = " ".join(marked for marked, _ in words)
+    script = tmp_path / "script.txt"
+    script.write_text(text, encoding="utf-8")
+    speech_inputs = []
+    burned_subtitles = []
+
+    def fake_synthesize(text, out_audio, **kwargs):
+        speech_inputs.append(text)
+        out_audio.write_bytes(b"ID3")
+        if not with_boundaries:
+            return []
+        return [
+            Word("המשתמשים", 0.10, 0.50),
+            Word("בכתוביות", 0.55, 0.95),
+            Word("האלה", 0.98, 1.16),
+            Word("עברית", 1.21, 1.55),
+        ]
+
+    def fake_render(command, workdir):
+        filters = command[command.index("-filter_complex") + 1]
+        ass_name = filters.split("ass=", 1)[1].split("[v]", 1)[0]
+        burned_subtitles.append((workdir / ass_name).read_text(encoding="utf-8-sig"))
+        Path(command[-1]).write_bytes(b"video")
+
+    monkeypatch.setattr(tts, "synthesize", fake_synthesize)
+    monkeypatch.setattr(video, "require_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(video, "audio_duration", lambda audio: 1.60)
+    monkeypatch.setattr(video, "render", fake_render)
+
+    srt = []
+    for mode in ("keep", "strip"):
+        out = tmp_path / f"{mode}{extension}"
+        assert main([str(script), "-o", str(out), "--format", fmt, "--subtitle-niqqud", mode]) == 0
+        assert out.is_file()
+        srt.append(out.with_suffix(".srt").read_text(encoding="utf-8"))
+
+    assert speech_inputs == [text, text]
+    assert len(burned_subtitles) == (2 if fmt == "reels" else 0)
+    outputs = [srt]
+    if burned_subtitles:
+        outputs.append(burned_subtitles)
+    for keep, strip in outputs:
+        for marked, plain in words:
+            assert f"{RLM}{marked}{RLM}" in keep
+            keep = keep.replace(f"{RLM}{marked}{RLM}", f"{RLM}{plain}{RLM}")
+        assert strip == keep
 
 
 def test_missing_file_returns_2(capsys):
