@@ -2,6 +2,14 @@
 
 Turn a Hebrew script into a finished narrated video, with Hebrew subtitles that are synced to the speech and read correctly right to left.
 
+<p align="center">
+  <img src="docs/demo.gif" width="270" alt="A vertical reel with Hebrew subtitles appearing in time with the narration">
+  &nbsp;
+  <img src="docs/demo-frames.png" width="480" alt="Three subtitle frames from the same reel: the Hebrew reads right to left, the English word Python and the number 4 stay in place, and the final period and question mark sit on the left">
+</p>
+
+<p align="center"><em>A 13-second reel made by hebrew-narrate from the three-line script below: the subtitles read right to left, "Python" and "4" stay in place, and the final "." and "?" sit on the left. <a href="docs/demo.mp4">Download the video with sound</a>.</em></p>
+
 ```
 hebrew-narrate script.txt -o out.mp4 --voice giuseppe --format reels
 ```
@@ -12,6 +20,46 @@ hebrew-narrate script.txt -o out.mp4 --voice giuseppe --format reels
 - **Audio only**: `--format audio` writes an mp3 (or wav) plus an `.srt` file.
 
 > Status: early (0.1.0). Bug reports and feature requests are welcome in Issues.
+
+## Example
+
+The script ([docs/demo-script.txt](docs/demo-script.txt)):
+
+```
+שלום! הסרטון הזה נוצר מקובץ טקסט אחד.
+הכלי כתוב בשפת Python ותומך ב־4 פורמטים.
+הפיסוק נשאר בצד הנכון? כן.
+```
+
+The command:
+
+```
+hebrew-narrate demo-script.txt -o demo.mp4 -f reels -v hila --bg "#1a1a2e"
+```
+
+It writes `demo.mp4` and this `demo.srt` next to it (each line carries invisible right-to-left marks; the timings come from the voice and can differ slightly between runs):
+
+```
+1
+00:00:00,100 --> 00:00:00,888
+‏שלום!‏
+
+2
+00:00:01,725 --> 00:00:04,262
+‏הסרטון הזה נוצר מקובץ טקסט אחד.‏
+
+3
+00:00:05,112 --> 00:00:07,888
+‏הכלי כתוב בשפת Python ותומך ב־4 פורמטים.‏
+
+4
+00:00:08,725 --> 00:00:10,588
+‏הפיסוק נשאר בצד הנכון?‏
+
+5
+00:00:11,425 --> 00:00:12,062
+‏כן.‏
+```
 
 ## Install
 
@@ -62,6 +110,10 @@ MIT
 # hebrew-narrate בעברית
 
 הכלי הופך תסריט בעברית לסרטון מוקרא, עם כתוביות בעברית שמסונכרנות לדיבור ונקראות נכון מימין לשמאל.
+
+<p align="center"><img src="docs/demo-frames.png" width="480" alt="שלוש כתוביות מתוך סרטון הדוגמה"></p>
+
+<p align="center"><em>סרטון לדוגמה באורך 13 שניות שהכלי יצר מתסריט של שלוש שורות: הכתוביות נקראות מימין לשמאל, והמילה באנגלית, המספר והפיסוק נשארים במקומם.</em></p>
 
 ```
 hebrew-narrate script.txt -o out.mp4 --voice giuseppe --format reels
