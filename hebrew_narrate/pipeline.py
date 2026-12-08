@@ -10,6 +10,24 @@ from pathlib import Path
 from . import subtitles, tts, video
 
 
+def check_inputs(
+    out: Path, fmt: str = "reels", background: str = "black", subtitle_niqqud: str = "keep"
+) -> Path:
+    """Check everything that can fail before any online step; return the resolved output path."""
+    if fmt != "audio" and fmt not in video.FORMATS:
+        raise ValueError(f"Unknown format: {fmt}")
+    if subtitle_niqqud not in ("keep", "strip"):
+        raise ValueError(f"Unknown subtitle niqqud mode: {subtitle_niqqud}")
+    out = Path(out).resolve()
+    video.require_ffmpeg()
+    if fmt != "audio":
+        if not out.suffix:
+            raise ValueError(f"The output file needs an extension such as .mp4: {out}")
+        video.background_input(background, 2, 2, 1.0)  # raises on a bad colour or missing file
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out
+
+
 def narrate(
     text: str,
     out: Path,
@@ -26,18 +44,7 @@ def narrate(
     text = " ".join(text.split())
     if not text:
         raise ValueError("The input text is empty.")
-    if fmt != "audio" and fmt not in video.FORMATS:
-        raise ValueError(f"Unknown format: {fmt}")
-    if subtitle_niqqud not in ("keep", "strip"):
-        raise ValueError(f"Unknown subtitle niqqud mode: {subtitle_niqqud}")
-    out = Path(out).resolve()
-    # Check everything that can fail before the (slow, online) speech step.
-    video.require_ffmpeg()
-    if fmt != "audio":
-        if not out.suffix:
-            raise ValueError(f"The output file needs an extension such as .mp4: {out}")
-        video.background_input(background, 2, 2, 1.0)  # raises on a bad colour or missing file
-    out.parent.mkdir(parents=True, exist_ok=True)
+    out = check_inputs(out, fmt, background, subtitle_niqqud)
 
     with tempfile.TemporaryDirectory(prefix="hebrew-narrate-") as tmp:
         work = Path(tmp)
